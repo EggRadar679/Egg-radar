@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Egg Radar - Steal an Egg</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: #090d16; color: #e2e8f0; min-height: 100vh; padding: 20px; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { color: #38bdf8; font-size: 1.6rem; }
+    .header p { color: #94a3b8; font-size: 0.9rem; }
+    .card { background: #131b2e; border: 1px solid #1e293b; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    .timer { font-size: 3rem; font-weight: bold; text-align: center; color: #22c55e; letter-spacing: 2px; margin: 10px 0; }
+    .status { text-align: center; font-size: 0.95rem; color: #94a3b8; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+    .btn { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 8px 14px; border-radius: 10px; font-size: 0.9rem; cursor: pointer; }
+    .btn.active { background: #0284c7; border-color: #38bdf8; }
+    .log-form { display: flex; gap: 8px; margin-bottom: 12px; }
+    select, input { background: #090d16; color: #fff; border: 1px solid #334155; border-radius: 10px; padding: 10px; font-size: 0.95rem; }
+    input { flex: 1; }
+    .add-btn { background: #22c55e; color: #052e16; font-weight: bold; border: none; border-radius: 10px; padding: 10px 16px; }
+    .egg-item { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; border-left: 4px solid #38bdf8; }
+    .egg-item.Secret { border-left-color: #f43f5e; }
+    .egg-item.Eternal { border-left-color: #a855f7; }
+    .egg-item.Divine { border-left-color: #eab308; }
+    .tag { font-size: 0.75rem; font-weight: bold; padding: 3px 8px; border-radius: 6px; background: #1e293b; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🥚 Egg Radar</h1>
+    <p>Steal an Egg • Ciclo de 5 min</p>
+  </div>
+
+  <div class="card">
+    <div class="status">Próximo ciclo en:</div>
+    <div class="timer" id="timer">05:00</div>
+    <div class="status" id="cycleStatus">Sincronizado con el reloj</div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:10px;">Registrar huevo visto</h3>
+    <div class="log-form">
+      <input type="text" id="eggName" placeholder="Nombre del huevo..." />
+      <select id="eggRarity">
+        <option value="Secret">Secret</option>
+        <option value="Eternal">Eternal</option>
+        <option value="Divine">Divine</option>
+      </select>
+      <button class="add-btn" onclick="addEgg()">+</button>
+    </div>
+    <div class="filters">
+      <button class="btn active" onclick="filterEggs('All', this)">Todos</button>
+      <button class="btn" onclick="filterEggs('Secret', this)">Secret</button>
+      <button class="btn" onclick="filterEggs('Eternal', this)">Eternal</button>
+      <button class="btn" onclick="filterEggs('Divine', this)">Divine</button>
+    </div>
+    <div id="eggList" style="margin-top: 14px;"></div>
+  </div>
+
+  <script>
+    let eggs = JSON.parse(localStorage.getItem('eggs') || '[]');
+    let currentFilter = 'All';
+
+    function updateTimer() {
+      const now = new Date();
+      const totalSeconds = (now.getMinutes() % 5) * 60 + now.getSeconds();
+      const remaining = 300 - totalSeconds;
+      const mins = String(Math.floor(remaining / 60)).padStart(2, '0');
+      const secs = String(remaining % 60).padStart(2, '0');
+      document.getElementById('timer').textContent = `${mins}:${secs}`;
+    }
+    setInterval(updateTimer, 1000);
+    updateTimer();
+
+    function addEgg() {
+      const name = document.getElementById('eggName').value.trim();
+      const rarity = document.getElementById('eggRarity').value;
+      if (!name) return;
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      eggs.unshift({ name, rarity, time });
+      localStorage.setItem('eggs', JSON.stringify(eggs));
+      document.getElementById('eggName').value = '';
+      renderEggs();
+    }
+
+    function filterEggs(rarity, btn) {
+      currentFilter = rarity;
+      document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderEggs();
+    }
+
+    function renderEggs() {
+      const list = document.getElementById('eggList');
+      const filtered = currentFilter === 'All' ? eggs : eggs.filter(e => e.rarity === currentFilter);
+      list.innerHTML = filtered.length
+        ? filtered.map(e => `<div class="egg-item ${e.rarity}"><div><strong>${e.name}</strong><div style="font-size:0.8rem;color:#94a3b8">${e.time}</div></div><span class="tag">${e.rarity}</span></div>`).join('')
+        : '<p style="color:#64748b;text-align:center;font-size:0.9rem;">No hay registros aún.</p>';
+    }
+    renderEggs();
+  </script>
+</body>
+</html>
